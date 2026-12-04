@@ -1,183 +1,91 @@
-
 <?php
-$bill = 0;
-if (isset($_POST['calculate'])) {
-    $name = htmlspecialchars($_POST['name']);
-    $consumer = htmlspecialchars($_POST['consumer']);
-    $previous = (int)$_POST['previous'];
-    $current = (int)$_POST['current'];
-    $tariff = $_POST['tariff'];
-    $units = $current - $previous;
-
-    if ($units < 0) {
-        $error = "Invalid meter reading";
-    } else {
-        if ($tariff == "Domestic") {
-            if ($units <= 50) $bill = $units * 3.25;
-            elseif ($units <= 100) $bill = 162.5 + ($units-50)*4.05;
-            elseif ($units <= 150) $bill = 365 + ($units-100)*5.10;
-            else $bill = 620 + ($units-150)*6.50;
-        } else {
-            $bill = $units * 7.50;
+if(isset($_POST['submit']))
+{
+    $name = $_POST['name'];
+    $number = $_POST['number'];
+    $units = (float)$_POST['units'];
+    $load = (float)$_POST['load'];
+    $category = $_POST['category'];
+    if($category == "Domestic")
+    {
+        if($units <= 50)
+            $bill = $units * 3.35;
+        else if($units <= 100)
+            $bill = 50*3.35 + ($units-50)*4.25;
+        else if($units <= 150)
+            $bill = 50*3.35 + 50*4.25 + ($units-100)*5.35;
+        else
+            $bill = 50*3.35 + 50*4.25 + 50*5.35 + ($units-150)*7.20;
+        $fixed = 50;
+    }
+    else if($category == "LT-IV(A)")
+    {
+        if($load <= 10)
+        {
+            $bill = $units * 5.90;
+            $fixed = 140;
         }
-        $energy = $bill;
-        $fixed = 10;
-        $bill += $fixed;
+        else if($load <= 20)
+        {
+            $bill = $units * 5.95;
+            $fixed = $load * 95;
+        }
+        else
+        {
+            $bill = $units * 6.00;
+            $fixed = $load * 215;
+        }
     }
+    else
+    {
+        $bill = $units * 6.25;
+        $fixed = $load * 420;
+    }
+    $total = $bill + $fixed;
+    $due = date("d-m-Y",strtotime("+15 days"));
+    $disconnect = date("d-m-Y",strtotime("+25 days"));
 }
 ?>
-<style>
-
-body {
-    font-family: Arial, sans-serif;
-    background: #edf1f5;
-    padding: 20px;
-}
-
-.container {
-    max-width: 650px;
-    margin: auto;
-    background: white;
-    padding: 25px;
-    border: 1px solid #ccc;
-}
-
-.header {
-    text-align: center;
-    border-bottom: 3px solid #087c43;
-    padding-bottom: 12px;
-}
-
-.header h2 {
-    color: #087c43;
-    margin: 5px;
-}
-
-.header p {
-    margin: 4px;
-    font-size: 13px;
-}
-
-h3 {
-    background: #e7f3ec;
-    padding: 9px;
-    color: #087c43;
-}
-
-input, select {
-    padding: 9px;
-    width: 95%;
-    margin: 7px 0;
-    border: 1px solid #aaa;
-}
-
-button {
-    background: #087c43;
-    color: white;
-    padding: 11px 25px;
-    border: none;
-    cursor: pointer;
-}
-
-button:hover {
-    background: #065c32;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 15px;
-}
-
-td, th {
-    border: 1px solid #bbb;
-    padding: 10px;
-    text-align: left;
-}
-
-.total {
-    background: #e7f3ec;
-    font-size: 19px;
-    font-weight: bold;
-}
-
-.footer {
-    text-align: center;
-    margin-top: 20px;
-    font-size: 12px;
-    color: #555;
-}
-
-@media print {
-    body {
-        background: white;
-        padding: 0;
-    }
-
-    .container {
-        border: none;
-    }
-
-    button {
-        display: none;
-    }
-}
-
-</style>
-
-<div class="container">
-<div class="header">
-<h2>KERALA STATE ELECTRICITY BOARD</h2>
-<p>LIMITED - ELECTRICITY BILL</p>
-<p>Consumer Billing Statement</p>
-</div>
-
-<?php if (!isset($_POST['calculate']) || isset($error)) { ?>
-<h3>Consumer Details</h3>
-<form method="post">
-<input name="name" placeholder="Consumer Name" required>
-<input name="consumer" placeholder="Consumer Number" required>
-<input type="number" name="previous" placeholder="Previous Reading" min="0" required>
-<input type="number" name="current" placeholder="Present Reading" min="0" required>
-<select name="tariff">
-<option>Domestic</option>
-<option>Commercial</option>
-</select>
-<button name="calculate">Generate Bill</button>
+<html>
+<body style="background:#F5F0E6;font-family:Arial;">
+<div style="background:white;width:350px;margin:40px auto;padding:20px;">
+<h2>Electricity Bill</h2>
+<form method="POST">
+Consumer Name:
+<input type="text" name="name" required><br><br>
+Consumer Number:
+<input type="text" name="number" required><br><br>
+Category:
+<select name="category">
+<option value="Domestic">Domestic</option>
+<option value="LT-IV(A)">LT-IV(A) Industrial</option>
+<option value="HT-I(A)">HT-I(A) Industrial</option>
+</select><br><br>
+Units Consumed:
+<input type="number" name="units" min="0" required><br><br>
+Connected Load (kW):
+<input type="number" name="load" min="0.01" step="0.01" required><br><br>
+<button type="submit" name="submit">Generate Bill</button>
 </form>
-<?php } ?>
-
 <?php
-if (isset($error)) echo "<p style='color:red'>$error</p>";
-if (isset($_POST['calculate']) && !isset($error)) {
+if(isset($_POST['submit']))
+{
 ?>
-<h3>Consumer Information</h3>
-<table>
-<tr><td>Consumer Name</td><td><?php echo $name ?></td></tr>
-<tr><td>Consumer Number</td><td><?php echo $consumer ?></td></tr>
-<tr><td>Tariff Category</td><td><?php echo $tariff ?></td></tr>
-</table>
-
-<h3>Meter Reading Details</h3>
-<table>
-<tr><td>Previous Reading</td><td><?php echo $previous ?></td></tr>
-<tr><td>Present Reading</td><td><?php echo $current ?></td></tr>
-<tr><td>Units Consumed</td><td><?php echo $units ?> Units</td></tr>
-</table>
-
-<h3>Bill Calculation</h3>
-<table>
-<tr><td>Energy Charges</td><td>Rs. <?php echo number_format($energy,2) ?></td></tr>
-<tr><td>Fixed Charges</td><td>Rs. <?php echo number_format($fixed,2) ?></td></tr>
-<tr class="total"><td>Total Amount</td>
-<td>Rs. <?php echo number_format($bill,2) ?></td></tr>
-</table>
-
-<div class="footer">
-<p>Please pay your electricity bill on time.</p>
-<p>Thank you! | Kerala State Electricity Board</p>
-<button onclick="window.print()">Print Bill</button>
+<hr>
+<h3>Bill Details</h3>
+Name: <?php echo htmlspecialchars($name); ?><br><br>
+Consumer Number: <?php echo htmlspecialchars($number); ?><br><br>
+Category: <?php echo $category; ?><br><br>
+Units: <?php echo $units; ?><br><br>
+Energy Charge: Rs. <?php echo number_format($bill,2); ?><br><br>
+Fixed Charge: Rs. <?php echo number_format($fixed,2); ?><br><br>
+Total Bill: Rs. <?php echo number_format($total,2); ?><br><br>
+<hr>
+Due Date: <?php echo $due; ?><br><br>
+Disconnection Date: <?php echo $disconnect; ?><br><br>
+<?php
+}
+?>
 </div>
-<?php } ?>
-</div>
-
+</body>
+</html>
